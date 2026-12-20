@@ -25,9 +25,15 @@ cloudflare:
   dns_proxied: false                # direct profile only
 
 tailscale:
-  enabled: true                     # default true (tunnel, tailnet), false (direct); must be true for tailnet
+  # Optional add-on for private apps and SSH over your tailnet. `sk-estate init`
+  # always writes this key: false for a new tunnel or direct estate unless the
+  # answers turn Tailscale on, true for tailnet (where it must be true). A file
+  # without the key reads as true in tunnel and tailnet, false in direct (the
+  # meaning before the Cloudflare door became the default), so older estates
+  # never change.
+  enabled: false
   login: authkey                    # authkey | url
-  login_server: ""                  # a headscale URL, or empty for Tailscale's own
+  login_server: ""                  # leave empty: Tailscale's own service (a self-hosted server is for lab tests only)
   hostname: ""                      # empty: the machine's hostname
   accept_dns: false
 
@@ -51,3 +57,24 @@ dashboard:
   label: traefik                    # one DNS label for the Traefik dashboard
 
 overrides: {}                       # advanced: non-secret role keys merged last, {role: {KEY: value}}
+
+# Backups (optional, off until you add this and run `sk-estate backup --setup`; guide: docs/starter-estate/BACKUP.md).
+# The restic password and any S3 keys are NOT here: `--setup` stores them encrypted in backup.vault.yml.
+# backup:
+#   enabled: true
+#   target: local                   # local | s3
+#   path: /mnt/backup-disk/estate   # target local: an absolute directory, not under /var/data
+#   mountpoint: /mnt/backup-disk    # the mount path must be under; the run refuses while it is not mounted
+#   allow_same_disk: false          # true accepts a path on the filesystem of / (protects against mistakes, not a dead disk)
+#   s3:                             # target s3
+#     endpoint: https://s3.example.com   # empty: AWS
+#     bucket: example-estate-backups
+#     prefix: estate
+#     region: ""
+#   keep: {daily: 7, weekly: 4, monthly: 6}   # retention; all three zero is refused
+#   max_age_hours: 36               # doctor warns when the newest backup is older (fails at three times)
+#   deep_tmpfs_mb: 1024             # RAM the `backup --check --deep` throwaway database may use
+#   timer: {enabled: false, on_calendar: "*-*-* 03:30:00"}   # true installs a systemd timer
+#   databases: []                   # more Postgres databases: [{name: shop, kind: postgres, service: shop_db, database: shop, user: shop, data_dir: /var/data/skapp-prod/shop/postgres}]
+#                                   # data_dir: the Postgres directory itself (PG_VERSION in it, or below single-entry directories), never the whole app volume; it stays out of the snapshot
+#   exclude: []                     # extra restic exclude patterns (absolute paths or globs)
